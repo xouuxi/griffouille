@@ -4,7 +4,7 @@ Deux façons : le fichier zip (le plus simple) ou la compilation à partir du co
 
 ## Avec le fichier zip
 
-1. Va sur la page [Releases](../../releases) et télécharge `Griffouille-Windows.zip`.
+1. [Télécharge `Griffouille-Windows.zip`](https://github.com/xouuxi/griffouille/releases/latest/download/Griffouille-Windows.zip) (toutes les versions sont sur la page [Releases](../../releases)).
 2. Clic droit sur le zip, **Extraire tout…**, et choisis un dossier que tu gardes, par exemple `Documents\Griffouille`. Ne lance pas le programme depuis l'intérieur du zip.
 3. Garde tous les fichiers ensemble dans ce dossier : `Griffouille.exe`, le dossier `ui`, le dossier `runtimes` et les fichiers `.dll`.
 4. Double-clique sur `Griffouille.exe`. Le chat apparaît à côté de ta souris et une icône s'ajoute près de l'horloge.
