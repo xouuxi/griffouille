@@ -73,9 +73,9 @@ sealed class Rig
         o.bones.Add(new[] { Flat(root), Flat(knee), Flat(paw), Flat(foot) });
     }
 
-    public static RigFrame Build(Pose pose, Style s, float heading, EyeMode eyes, float spinner, float time, float shadow = 1) => new Rig(pose, heading).Run(s, eyes, spinner, time, shadow);
+    public static RigFrame Build(Pose pose, Style s, float heading, EyeMode eyes, float spinner, float time, float shadow = 1, bool keyboard = false) => new Rig(pose, heading).Run(s, eyes, spinner, time, shadow, keyboard);
 
-    RigFrame Run(Style s, EyeMode eyes, float spinner, float time, float shadow)
+    RigFrame Run(Style s, EyeMode eyes, float spinner, float time, float shadow, bool keyboard)
     {
         // Torso
         var axis = (pose.chest - pose.hip).Unit;
@@ -149,6 +149,14 @@ sealed class Rig
             }
         }
 
+        // A little keyboard under the paws while the cat types
+        if (keyboard)
+        {
+            Add(new V3(25, -14, 3.2f), 3.2f, new V3(25, 14, 3.2f), 3.2f, Part.white, 0);
+            Add(new V3(36, -14, 3.2f), 3.2f, new V3(36, 14, 3.2f), 3.2f, Part.white, 0);
+            Add(new V3(30.5f, -13, 6.2f), 1.3f, new V3(30.5f, 13, 6.2f), 1.3f, Part.acc, 0);
+        }
+
         // Accessories
         if (s.accessory == Accessory.collar || s.accessory == Accessory.bow)
         {
@@ -162,6 +170,23 @@ sealed class Rig
                 foreach (float y in new[] { 1f, -1f }) Add(c + new V3(0, y, 0), 1.6f, c + new V3(0, y * 8.5f, 0) + f * 0.5f, 5, Part.acc, 0);
                 Add(c + fw * 2, 2.6f, c + fw * 2, 2.5f, Part.white, 0);
             }
+        }
+        else if (s.accessory == Accessory.crown)
+        {
+            const int pts = 5; var prev = H(0, 9, 17.2f);
+            for (int i = 1; i <= 14; i++) { float a = i / 14f * 2 * PI; var q = H(8.5f * -sin(a), 9 * cos(a), 17.2f); Add(prev, 2.7f, q, 2.7f, Part.acc, 0); prev = q; }
+            for (int i = 0; i < pts; i++) { float a = i / (float)pts * 2 * PI + 0.35f; Add(H(8.5f * -sin(a), 9 * cos(a), 17.2f), 3.1f, H(9.5f * -sin(a), 10 * cos(a), 27), 1.5f, Part.acc, 0); Add(H(9.5f * -sin(a), 10 * cos(a), 27), 1.9f, H(9.5f * -sin(a), 10 * cos(a), 27.1f), 1.9f, Part.white, 0); }
+        }
+        else if (s.accessory == Accessory.glasses)
+        {
+            V3 Face(float l, float u) => H(1.2f + (float)Math.Sqrt(max(4, 361 - l * l - u * u)) + 1.6f, l, u);
+            foreach (float side in new[] { 1f, -1f })
+            {
+                var prev = Face(side * 8.2f + 6.3f, 0.6f);
+                for (int i = 1; i <= 14; i++) { float a = i / 14f * 2 * PI; var q = Face(side * 8.2f + 6.3f * cos(a), 0.6f + 6.3f * sin(a)); Add(prev, 1.25f, q, 1.25f, Part.acc, 0); prev = q; }
+                Add(Face(side * 14.4f, 1.5f), 1.1f, H(-3, side * 17.5f, 2.5f), 1.1f, Part.acc, 0);
+            }
+            Add(Face(1.9f, 1.2f), 1.1f, Face(-1.9f, 1.2f), 1.1f, Part.acc, 0);
         }
         else if (s.accessory == Accessory.santa)
         {

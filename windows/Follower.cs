@@ -13,7 +13,8 @@ struct MouseSample
     public int leftClicks, rightClicks, otherClicks;    // new presses since last frame
     public double scroll;
     public float? volume;                               // set when the volume just changed
-    public bool busy, small, typed;
+    public bool busy, small;
+    public bool typing, sad, cheer;                     // typing: keys are being pressed; sad: an error page is open; cheer: a page just finished loading
 }
 
 /// Decides what the cat does and where it stands. Position is the cat's feet.
@@ -22,13 +23,12 @@ sealed class Follower
     public readonly Animator anim = new Animator();
     public P2 pos = new P2(400, 400);
     public double size = 1;             // points per rig unit
-    public bool allowSleep = true;
-    public Plaything toy = Plaything.none;      // what it plays with when nothing happens
-    public double calm; double playFrom = 12, playFor = 15;   // calm: no mouse and no keyboard
+    public double keyIdle = 99;            // seconds since a key was last pressed
+    public bool allowSleep = true, allowJump = true;
     public double shrink = 1, idle, gap;
     public Act? cue;                    // set for the one frame where a move with a sound begins
     P2? last, trail, downAt;            // trail: dragged behind the pointer like a leash, so the cat faces where it is going
-    double velocity, scrollIdle = 9, dirX, runX, runStart, clock, cooldown, nextStretch = 14;
+    double lastClick = -9, velocity, scrollIdle = 9, dirX, runX, runStart, clock, cooldown, nextStretch = 14;
     float wanted = -2.3f; bool dragging;
     readonly List<(double at, double speed)> reversals = new List<(double, double)>();
 
@@ -39,7 +39,6 @@ sealed class Follower
         double dx = m.p.x - from.x, moved = hypot(dx, m.p.y - from.y), wasIdle = idle;
         if (moved > 0.5 || m.leftClicks + m.rightClicks + m.otherClicks > 0 || m.scroll != 0) idle = 0; else idle += dt;
         if (idle < wasIdle) nextStretch = random(12, 17);
-        if (idle == 0 || m.typed) { if (calm > 0) { playFrom = random(11, 14); playFor = random(14, 20); } calm = 0; } else calm += dt;
         shrink += ((m.small ? 0.62 : 1) - shrink) * (1 - Math.Exp(-12 * dt));
         double k = size * shrink; var act = anim.act;
 
@@ -83,11 +82,9 @@ sealed class Follower
         var g = Rig.ProjectGround(cos(anim.heading) * 33, sin(anim.heading) * 33);
         double ex = m.p.x - g.x * k - pos.x, ey = m.p.y - (g.y * k - 1) - pos.y, err = hypot(ex, ey), speed = 0;
         gap = dist;
-        // Busy spinning or purring: stay put, but glide along if the pointer leaves.
-        double pullIn = locked ? Math.Max(0, 1 - 90 / Math.Max(err, 1)) : 1;
-        if (pullIn > 0)
+        if (!locked || dist > 260)
         {
-            double f = (1 - Math.Exp(-(m.left ? 22.0 : 11.0) * dt)) * pullIn;
+            double f = 1 - Math.Exp(-(m.left ? 22.0 : 11.0) * dt);
             pos.x += ex * f; pos.y += ey * f; speed = err * f / dt;
         }
         double unit = speed / k;        // rig units per second
@@ -99,13 +96,16 @@ sealed class Follower
         if (m.leftClicks > 0) downAt = m.p;
         if (!m.left) { downAt = null; dragging = false; } else if (downAt is P2 d && hypot(m.p.x - d.x, m.p.y - d.y) > 6) dragging = true;
         scrollIdle = m.scroll != 0 ? 0 : scrollIdle + dt;
+        double calm = Math.Min(idle, keyIdle);       // the keyboard counts as activity too: no nap while you write
         bool moving = unit > 26 || err > 9 * k;
+        bool twice = false; if (m.leftClicks > 0) { twice = clock - lastClick < 0.4; lastClick = clock; }
         void Hit(Act a) { anim.play(a, true); cue = a; }
         if (shake is Act s)
         {
             if (s == Act.fall) { anim.heading = cos(anim.heading) <= 0 ? -2.75f : -0.4f; wanted = anim.heading; }
             Hit(s);
         }
+        else if (allowJump && (m.cheer || twice)) Hit(Act.jump);
         else if (m.leftClicks > 0) Hit(Act.leftPaw);
         else if (m.rightClicks > 0) Hit(Act.rightPaw);
         else if (m.otherClicks > 0) Hit(Act.bothPaws);
@@ -122,15 +122,12 @@ sealed class Follower
             if (act == Act.sleep && anim.t > 3 && dist < 90 * k) anim.play(Act.wake);
             else anim.play(unit > (act == Act.run ? 190 : 260) ? Act.run : Act.walk);
         }
+        else if (m.sad) anim.play(Act.sad);
+        else if (m.typing) anim.play(Act.type);
         else if (m.busy) anim.play(Act.loading);
-        else if (act == Act.sleep && idle < 0.1) anim.play(Act.wake);
-        else if (idle > (toy == Plaything.none ? 40 : 80) && allowSleep) anim.play(Act.sleep);
-        else if (toy != Plaything.none && calm > playFrom)
-        {
-            anim.toys = toy;
-            if (calm < playFrom + playFor) anim.play(Act.play); else { playFrom = calm + random(8, 14); playFor = random(14, 20); anim.play(Act.sit); }
-        }
-        else if (idle > 6) { if (idle > nextStretch) { nextStretch = idle + random(14, 24); anim.play(Act.stretch, true); } else anim.play(Act.sit); }
+        else if (act == Act.sleep && calm < 0.1) anim.play(Act.wake);
+        else if (calm > 40 && allowSleep) anim.play(Act.sleep);
+        else if (calm > 6) { if (calm > nextStretch) { nextStretch = calm + random(14, 24); anim.play(Act.stretch, true); } else anim.play(Act.sit); }
         else anim.play(Act.idle);
 
         anim.gait = anim.act == Act.run ? (float)Math.Min(3.4, Math.Max(2, unit / 120)) : (float)Math.Min(2.6, Math.Max(1.1, unit / 55));

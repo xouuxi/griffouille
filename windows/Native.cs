@@ -45,51 +45,19 @@ static class Native
     [DllImport("user32.dll")] public static extern int GetRawInputData(IntPtr h, int cmd, byte[] data, ref int size, int header);
     [DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref LASTINPUT l);
     [DllImport("user32.dll")] public static extern bool GetGUIThreadInfo(uint thread, ref GUITHREAD g);
-    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-    [DllImport("user32.dll")] public static extern IntPtr OpenInputDesktop(int flags, bool inherit, uint access);
-    [DllImport("user32.dll")] public static extern bool CloseDesktop(IntPtr d);
-    [DllImport("kernel32.dll")] public static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
-    [DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();
-    [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
-    [DllImport("advapi32.dll")] public static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
-    [DllImport("advapi32.dll")] public static extern bool GetTokenInformation(IntPtr token, int what, out int value, int size, out int used);
     [DllImport("user32.dll")] public static extern IntPtr MonitorFromPoint(POINT p, int flags);
     [DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO i);
     [DllImport("user32.dll", SetLastError = true)] public static extern bool RegisterHotKey(IntPtr h, int id, int mods, int key);
     [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr h, int id);
     [DllImport("user32.dll", SetLastError = true)] public static extern int SendInput(int n, MOUSEINPUT[] i, int size);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int max);
     [DllImport("shcore.dll")] public static extern int GetDpiForMonitor(IntPtr m, int type, out uint x, out uint y);
     [DllImport("dwmapi.dll")] public static extern int DwmFlush();
     [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int state);
     [DllImport("winmm.dll")] public static extern uint timeBeginPeriod(uint ms);
 
     public static double Scale(POINT p) => GetDpiForMonitor(MonitorFromPoint(p, 2), 0, out var x, out _) == 0 && x > 0 ? x / 96.0 : 1;
-}
-
-/// How much of the mouse Windows lets us hear right now.
-enum Hearing { all, administrator, elsewhere }     // elsewhere: the permission, lock or sign-in screen
-static class Reach
-{
-    static readonly bool weAreAdministrator = Administrator(Native.GetCurrentProcess()); static uint lastPid; static bool lastAnswer;
-    public static Hearing Now()
-    {
-        var d = Native.OpenInputDesktop(0, false, 1); if (d == IntPtr.Zero) return Hearing.elsewhere; Native.CloseDesktop(d);
-        if (weAreAdministrator) return Hearing.all;
-        Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out uint pid); if (pid == 0) return Hearing.all;
-        if (pid != lastPid)
-        {
-            var p = Native.OpenProcess(0x1000, false, pid); lastAnswer = p == IntPtr.Zero || Administrator(p); lastPid = pid;
-            if (p != IntPtr.Zero) Native.CloseHandle(p);
-        }
-        return lastAnswer ? Hearing.administrator : Hearing.all;
-    }
-    /// Being refused an answer also means the program stands above us.
-    static bool Administrator(IntPtr process)
-    {
-        if (!Native.OpenProcessToken(process, 8, out var t)) return true;
-        try { return !Native.GetTokenInformation(t, 20, out int on, 4, out _) || on != 0; } finally { Native.CloseHandle(t); }
-    }
 }
 
 /// Swaps Windows' arrow for a dot (or for nothing). Text, hand and resize pointers carry meaning, so those stay as they are.
@@ -111,7 +79,7 @@ static class SystemPointer
 
     static IntPtr Make(bool dot, double scale)
     {
-        int n = Math.Max(32, Native.GetSystemMetrics(13));
+        int n = Math.Max(32, Math.Max(Native.GetSystemMetrics(13), Math.Min(128, (int)Math.Ceiling(9 * scale) + 6)));     // big enough for the dot
         using (var s = new Surface(n, n))
         {
             s.Clear();

@@ -7,7 +7,7 @@ using System.Reflection;
 // Member names match the Mac app's styles.json, so styles can be shared between the two.
 enum Animal { cat, fox, bunny, bear, dog, picture }
 enum Pattern { solid, tabby, tuxedo, patches, points, spots }
-enum Accessory { none, collar, bow, santa }
+enum Accessory { none, collar, bow, santa, crown, glasses }
 
 /// Everything that makes one character look different from another. Colours are "RRGGBB".
 sealed class Style
@@ -27,9 +27,9 @@ sealed class Style
     public float chub = 1, head = 1, ears = 1, tail = 1, fluff = 1;
     public string word = "MEOW!", emoji = "\U0001F438", imageFile = null;
 
-    public static string[] AnimalLabels => Enum.GetNames(typeof(Animal)).Select(n => Lang.L("animal." + n)).ToArray();
-    public static string[] PatternLabels => Enum.GetNames(typeof(Pattern)).Select(n => Lang.L("pattern." + n)).ToArray();
-    public static string[] AccessoryLabels => Enum.GetNames(typeof(Accessory)).Select(n => Lang.L("wear." + n)).ToArray();
+    public static readonly string[] AnimalLabels = { "Chat", "Renard", "Lapin", "Ours", "Chien", "Image / emoji" };
+    public static readonly string[] PatternLabels = { "Uni", "Tigré", "Smoking", "Taches", "Points foncés", "Tachetés" };
+    public static readonly string[] AccessoryLabels = { "Aucun", "Collier et clochette", "Nœud", "Bonnet de Noël", "Couronne", "Lunettes" };
     public static string Word(Animal a) => new[] { "MEOW!", "YIP!", "SQUEAK!", "ROAR!", "WOOF!", "HEY!" }[(int)a];
 
     public static readonly Style[] Builtins = {
@@ -46,12 +46,10 @@ sealed class Style
         new Style { id = "santa", name = "Santa Paws", accessory = Accessory.santa },
         new Style { id = "frog", name = "Emoji", animal = Animal.picture, word = "RIBBIT!" },
     };
-    /// What people read. A style is saved with its English words, and words somebody typed are never translated.
-    public string Title { get { var b = Builtins.FirstOrDefault(x => x.id == id); return b != null && b.name == name ? Lang.L("style." + id) : name; } }
-    public string Says => Words.TryGetValue(word ?? "", out var k) ? Lang.L("word." + k) : word;
-    static readonly Dictionary<string, string> Words = new Dictionary<string, string> { ["MEOW!"] = "meow", ["YIP!"] = "yip", ["SQUEAK!"] = "squeak", ["ROAR!"] = "roar", ["WOOF!"] = "woof", ["HEY!"] = "hey", ["RIBBIT!"] = "ribbit", ["ZAP!"] = "zap", ["FWOOSH!"] = "fwoosh", ["BRRR!"] = "brrr", ["BOOM!"] = "boom", ["POOF!"] = "poof", ["TA-DA!"] = "tada" };
     public bool IsBuiltin => Builtins.Any(b => b.id == id);
     public Style Copy() => (Style)MemberwiseClone();
+    /// Puts back every setting of an earlier version of this style (the id stays).
+    public void Restore(Style o) { foreach (var f in Fields) if (f.Name != "id") f.SetValue(this, f.GetValue(o)); }
 
     static readonly FieldInfo[] Fields = typeof(Style).GetFields(BindingFlags.Public | BindingFlags.Instance);
     /// Every setting in one string: used to compare styles and to name cached pictures.
@@ -81,19 +79,44 @@ sealed class Style
         return s;
     }
 
+    /// For the web interface: every setting, enums as numbers.
+    public Dictionary<string, object> ToWeb()
+    {
+        var d = new Dictionary<string, object>();
+        foreach (var f in Fields) { var v = f.GetValue(this); d[f.Name] = v is Enum ? (object)Convert.ToInt32(v) : v is float x ? (object)Math.Round((double)x, 4) : v; }
+        return d;
+    }
+    /// Applies the settings the web interface sends. Unknown names and bad values are ignored.
+    public void Patch(IDictionary<string, object> d)
+    {
+        foreach (var f in Fields)
+        {
+            if (f.Name == "id" || !d.TryGetValue(f.Name, out var v)) continue;
+            try
+            {
+                if (v == null) { if (!f.FieldType.IsValueType) f.SetValue(this, null); }
+                else if (f.FieldType.IsEnum) { var e = Enum.ToObject(f.FieldType, Convert.ToInt32(v)); if (Enum.IsDefined(f.FieldType, e)) f.SetValue(this, e); }
+                else if (f.FieldType == typeof(float)) { var x = Convert.ToSingle(v); if (!float.IsNaN(x) && !float.IsInfinity(x)) f.SetValue(this, x); }
+                else if (f.FieldType == typeof(string) && f.Name != "name" && f.Name != "word" && f.Name != "emoji" && f.Name != "imageFile") { var h = Convert.ToString(v).TrimStart('#'); if (h.Length == 6 && int.TryParse(h, System.Globalization.NumberStyles.HexNumber, null, out _)) f.SetValue(this, h.ToUpperInvariant()); }
+                else f.SetValue(this, Convert.ChangeType(v, f.FieldType));
+            }
+            catch (Exception e) when (e is InvalidCastException || e is FormatException || e is OverflowException) { }
+        }
+    }
+
     static readonly Random R = new Random();
     static double In(double a, double b) => a + (b - a) * R.NextDouble();
     static T Pick<T>(params T[] l) => l[R.Next(l.Length)];
     public static Style Surprise()
     {
-        var s = new Style { name = Pick(Lang.L("surprise.names").Split(',', '，', '、').Select(x => x.Trim()).Where(x => x != "").DefaultIfEmpty("Biscuit").ToArray()), animal = Pick(Animal.cat, Animal.cat, Animal.cat, Animal.fox, Animal.bunny, Animal.bear, Animal.dog) };
+        var s = new Style { name = Pick("Biscuit", "Pixel", "Mochi", "Noodle", "Waffles", "Pickle", "Comet", "Olive", "Tofu", "Ziggy"), animal = Pick(Animal.cat, Animal.cat, Animal.cat, Animal.fox, Animal.bunny, Animal.bear, Animal.dog) };
         s.word = Word(s.animal); s.pattern = (Pattern)R.Next(6);
         double h = In(0, 1); bool dark = R.Next(2) == 0;
         s.fur = Hsb(h, In(0.15, 0.7), dark ? In(0.1, 0.35) : In(0.75, 1));
         s.fur2 = Hsb(h + In(-0.08, 0.08), In(0.2, 0.7), dark ? In(0.6, 1) : In(0.3, 0.6));
         s.eye = Hsb(h + 0.5, 0.65, 0.95); s.pupil = "101010"; s.pupilSize = (float)In(0.6, 0.85);
         s.inner = Hsb(0.98, 0.3, 0.92); s.nose = R.Next(2) == 0; s.accent = s.eye;
-        s.accessory = (Accessory)R.Next(4); s.accessoryColor = Hsb(h + 0.35, 0.75, 0.85);
+        s.accessory = (Accessory)R.Next(6); s.accessoryColor = Hsb(h + 0.35, 0.75, 0.85);
         s.chub = (float)In(0.88, 1.22); s.head = (float)In(0.9, 1.15); s.ears = (float)In(0.8, 1.25); s.tail = (float)In(0.7, 1.2);
         s.fluff = s.animal == Animal.fox ? 2.4f : (float)In(0.9, 1.9);
         return s;

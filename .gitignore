@@ -4,3 +4,5 @@ docs/*.mp4
 windows/bin/
 windows/obj/
 windows/out/
+webui/node_modules/
+webui/dist/

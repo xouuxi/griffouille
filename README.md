@@ -1,92 +1,101 @@
-# Cat Cursor
+# Cat Cursor Plus
 
-Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fox. Or a bunny.
+Un petit animal qui remplace la flèche de la souris sous Windows, avec un créateur de personnage façon Sims, un mode clair et sombre, et des réactions à ce que tu fais : il écrit quand tu tapes, dort quand tu t'arrêtes, attend quand une page charge et se désole devant une erreur 404.
 
-![Characters running and talking](docs/demo.gif)
+Projet dérivé de [Cat Cursor](https://github.com/brocketdesign/cat-cursor) de brocketdesign. Le moteur du chat, les sons et la version Mac viennent du projet d'origine (voir [README.original.md](README.original.md)). Ici : la version Windows, avec une nouvelle interface et de nouveaux comportements.
 
-**[Download for Mac](https://github.com/brocketdesign/cat-cursor/releases/latest/download/Cat-Cursor.zip)** · macOS 14 or later, Apple Silicon and Intel
+![Le créateur de personnage, en clair](docs/plus-clair.png)
 
-**[Download for Windows](https://github.com/brocketdesign/cat-cursor/releases/latest/download/Cat-Cursor-Windows.zip)** · Windows 10 or 11, new and a little less tested
+**Installer sans compiler : [INSTALLATION.md](INSTALLATION.md)**
 
-[Watch the video](https://github.com/brocketdesign/cat-cursor/releases/latest/download/cat-cursor-square.mp4)
+## Fonctionnement
 
-## Install on a Mac
+- **Il te suit** : marche, court, s'assoit, s'étire et s'endort après un moment sans bouger.
+- **Il réagit à la souris** : une tape de patte au clic, il tire à deux pattes quand tu glisses, il roule avec la molette, il saute au double-clic et il a le tournis si tu secoues fort.
+- **Il écrit avec toi** : quand une touche est enfoncée, il tape sur un petit clavier. Il ne dort pas tant que tu écris.
+- **Il suit les pages** : si le titre de la fenêtre active ressemble à une page en chargement, un sablier apparaît ; une erreur 404, 403 ou 500 le rend triste et il le dit dans une bulle.
+- **Un créateur de personnage** : espèce (chat, renard, lapin, ours, chien, image ou emoji), motif et couleurs du pelage, yeux, proportions, accessoires (collier, nœud, bonnet, couronne, lunettes), contour. Chaque personnage se duplique et se supprime, y compris ceux d'origine.
+- **Tout se règle dans la fenêtre** : réactions, taille du chat, taille du point, bruitages, lancement au démarrage de Windows. La couleur d'accentuation de la fenêtre suit celle de Windows.
 
-1. Download and open the zip, then drag **Cat Cursor** to your Applications folder.
-2. Open it. macOS blocks it the first time, because the app isn't registered with Apple (that needs a paid developer account).
-3. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
+![Le créateur en mode sombre](docs/plus-sombre.png)
 
-## Install on Windows
+Raccourci : `Ctrl + Alt + Shift + C` active ou coupe le chat depuis n'importe où. L'icône près de l'horloge ouvre le menu.
 
-1. Download the zip, right-click it and choose **Extract All**.
-2. Open **Cat Cursor.exe**. Windows shows a blue warning, because the app isn't signed (that needs a paid certificate). Click **More info > Run anyway**.
+### Vie privée
 
-There is nothing else to install. The cat's icon sits next to the clock, and Control-Alt-Shift-C turns it on or off. To remove the app, quit it from that icon and delete the file.
+Rien n'est envoyé sur Internet et le programme n'a aucun accès réseau. Il regarde seulement si une touche est enfoncée en ce moment, jamais laquelle, et ne garde rien. Le titre de la fenêtre active est lu pour repérer un chargement ou une erreur, puis oublié. Les réglages et les personnages sont dans `%APPDATA%\Cat Cursor`.
 
-## Turning it off
+## Sous le capot
 
-The app asks for no permissions and never goes online. On a Mac, to turn the cat off, press Control-Option-Command-C or use its menu bar icon. Quitting brings your normal arrow back.
+### Technologies
 
-## What it does
+| Partie | Technologies |
+| --- | --- |
+| Le chat à l'écran | C# (.NET Framework 4.8), Direct3D 11 et HLSL, fenêtre transparente qui laisse passer les clics |
+| Fenêtre de réglages | WPF qui héberge WebView2 (le moteur d'Edge, déjà présent dans Windows 11) |
+| Interface | React 19, TypeScript, Vite, Tailwind CSS v4, Radix, Motion, Zustand, TanStack Query |
+| Sélecteur de couleur | react-colorful, pipette de Windows |
 
-![Every reaction](docs/reactions.png)
+### Un chat dessiné par le code
 
-Clicks, scrolling, purring and dizzy falls have soft sound effects, and each animal has its own voice. Turn them on or off in the app's icon menu, or set the volume in the **Cursor** tab.
+Aucun modèle 3D n'est importé. Le corps, les pattes, les oreilles, la queue et les accessoires sont des capsules assemblées par du code (`Rig.cs`), puis dessinées par un shader (`cat.hlsl`). Les poses sont des positions d'articulations tirées par des ressorts (`Pose.cs`) : changer d'animation change la cible des ressorts, et le mouvement se raccorde tout seul. Le clavier de l'animation « Écrit » est ajouté de la même façon :
 
-It also has a ball of yarn you can throw around the screen (in the same menu).
+```csharp
+if (keyboard)
+{
+    Add(new V3(25, -14, 3.2f), 3.2f, new V3(25, 14, 3.2f), 3.2f, Part.white, 0);
+    Add(new V3(36, -14, 3.2f), 3.2f, new V3(36, 14, 3.2f), 3.2f, Part.white, 0);
+}
+```
 
-## Toys
+Le moteur accepte au plus 100 formes par personnage, ce qui limite le nombre de touches dessinées.
 
-![Batting yarn, stalking a wind-up mouse, swatting a feather, hugging a plush fish](docs/toys.png)
+### Une interface web dans une fenêtre Windows
 
-Leave the mouse alone for a few seconds and your cat starts to play. Pick its toy in the **Cursor** tab: a ball of yarn, a wind-up mouse, a feather, a plush fish, a surprise, or nothing.
+Le chat reste dessiné par le programme Windows, l'interface web ne fait que l'afficher et envoyer des ordres. Les deux se parlent par messages texte (`chrome.webview.postMessage`). L'aperçu du personnage passe par une mémoire partagée : le programme y écrit chaque image, la page la lit sans la copier ni la compresser.
 
-## 12 characters
+### Taper sans lire le clavier
 
-![The built-in characters](docs/characters.png)
+Le programme demande à Windows si une touche est enfoncée, sans jamais regarder laquelle ni garder ce qui est tapé. Les boutons de souris, Maj/Ctrl/Alt seuls et les touches de volume sont ignorés.
 
-## 6 superheroes (Mac only for now)
+```csharp
+for (int vk = 8; vk < 0xFF; vk++)
+{
+    if (EstSouris(vk) || EstModificateur(vk) || EstMedia(vk)) continue;
+    if ((GetAsyncKeyState(vk) & 0x8001) != 0) return true;   // une touche est enfoncée
+}
+```
 
-![Voltpaw, Emberfox, Frostbun, Bouldor, Duskclaw and Novahound](docs/heroes.png)
+### Rester fluide
 
-Move fast or click to see their powers: lightning, fire, ice, earthquakes, shadow smoke and stars. They're at the end of the **Styles** row. You can also give a cape, a hero suit or a power to your own characters.
+- Les images sont calées sur le rafraîchissement de l'écran (`DwmFlush`), et leur durée est lissée.
+- La lecture du titre des autres fenêtres se fait dans un fil séparé, pour ne jamais bloquer l'animation.
+- Le chat ralentit son rythme quand il ne se passe rien.
 
-[Watch them in action](https://www.youtube.com/shorts/15-0VEQwVsY)
+## Compiler soi-même
 
-## Your language
+Il faut le SDK .NET 8 (ou plus récent) et Node.js 20 ou plus.
 
-![The language picker, where every language has its own meow](docs/languages.png)
+```powershell
+cd webui
+npm install
+npm run build        # crée webui/dist
 
-English, 简体中文, Français, 日本語 and Español. The app follows your computer, and the speech bubble at the top of its window changes it.
+cd ..\windows
+dotnet build -c Release -o ..\sortie
+```
 
-Yours isn't there? Click the speech bubble, then **Create a language…**. You get a small text file to translate, and **Add a language…** puts it in the app right away. To share it with everyone, see [how to translate](Languages/README.md).
+Le dossier `sortie` contient `Cat Cursor.exe` et le dossier `ui` : ils doivent rester ensemble.
 
-## Make your own
+Tests intégrés (ils ouvrent des fenêtres et prennent des captures) :
 
-Change the colours, pattern, eyes, ears, tail and accessories, use any emoji or your own picture, or press **Surprise me**. The app's icons change to match.
+```powershell
+& ".\sortie\Cat Cursor.exe" --logictest          # comportements du chat
+& ".\sortie\Cat Cursor.exe" --webtest .\captures  # la fenêtre de réglages, comme à la main
+```
 
-The settings come in two designs, red yarn and golden cat parts. Switch between them at the top of the window.
+## Limites
 
-![The settings in both designs](docs/make-your-own.png)
-
-## Build it yourself
-
-`./build.sh` builds the app, zips it and installs it in `~/Applications`. It needs Xcode's command line tools and nothing else.
-
-| File | What's in it |
-|---|---|
-| `Pose.swift` | The moves |
-| `Rig.swift` | The bones |
-| `Renderer.swift` | The GPU drawing |
-| `Follower.swift` | Reactions to the mouse |
-| `Style.swift` | The built-in characters |
-| `Powers.swift` | The superheroes' powers |
-| `Toys.swift` | The toys, and how they are played with |
-| `Play.swift` | The two designs of the settings, and the Mac menu |
-| `Lang.swift` | Languages, with one file each in `Languages/` |
-
-The Windows version is in `windows/` (C#, no extra packages). `dotnet build windows` makes it on a Windows PC, and GitHub builds and tests every change.
-
-On a Mac, your own styles are saved in `~/Library/Application Support/Cat Cursor/styles.json`. `CATCURSOR_DIR=$(mktemp -d) "build/Cat Cursor.app/Contents/MacOS/CatCursor" --logictest` runs the checks without moving your pointer. `promo/` draws the video and pictures, and `promo/sound.py` makes every sound and the music.
-
-Inspired by the "Cat cursor" concept by [bitan paul (@bitan_builds)](https://x.com/bitan_builds/status/2136065279038029899). All code and drawings here were made from scratch.
+- Windows seulement pour cette version (la version Mac est celle du projet d'origine).
+- L'application n'est pas signée : Windows ou Defender peuvent la signaler. Voir [INSTALLATION.md](INSTALLATION.md).
+- Détecter une page en chargement ou une erreur se fait par le titre de la fenêtre : ça marche avec les navigateurs qui l'affichent (« 404 », « Not Found », « Page introuvable »…), pas avec une page d'erreur dont le titre est normal.

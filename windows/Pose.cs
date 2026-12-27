@@ -2,12 +2,12 @@ using System;
 using System.Runtime.InteropServices;
 using static M;
 
-enum Act { idle, walk, run, sit, loading, sleep, wake, leftPaw, rightPaw, bothPaws, drag, fall, purr, stretch, meow, roll, play }
+enum Act { idle, walk, run, sit, loading, sleep, wake, leftPaw, rightPaw, bothPaws, drag, fall, purr, stretch, meow, roll, type, sad, jump }
 enum EyeMode { open = 0, happy = 1, closed = 2, dizzy = 3 }
 
 static class Acts
 {
-    public static string Label(this Act a) => Lang.L("move." + a);
+    public static readonly string[] Labels = { "Repos", "Marche", "Course", "Assis", "Chargement", "Dort", "Réveil", "Patte gauche", "Patte droite", "Deux pattes", "Tire", "Tournis", "Ronron", "Étirement", "Miaule", "Roule", "Écrit", "Triste", "Saute" };
     /// Length of one play; null = lasts as long as the situation does.
     public static float? Duration(this Act a)
     {
@@ -20,6 +20,7 @@ static class Acts
             case Act.stretch: return 1.3f;
             case Act.wake: return 0.9f;
             case Act.meow: return 1.1f;
+            case Act.jump: return 0.75f;
             default: return null;
         }
     }
@@ -77,8 +78,6 @@ sealed class Animator
     public bool held;               // button still down: keep the paw on the ground
     public float rollAngle, rollSpeed = 5, loudness = 0.7f;
     float blinkAt = 2, twitchAt = 3;
-    public Plaything toys = Plaything.yarn, toy = Plaything.yarn;     // what it may play with, and the toy in use
-    public float toyTime, toyShow;      // it pops in, and shrinks away when play stops
 
     public bool finished => act.Duration() is float d && t >= d;
 
@@ -94,9 +93,8 @@ sealed class Animator
         else if (a == Act.stretch || a == Act.wake) motion.squash += 1;
         act = a; t = 0;
         if (a == Act.roll) rollAngle = 0;
-        if (a == Act.play) toy = toys.Pick();
     }
-    public void seek(float x) { t = x; toyTime = x; toyShow = act == Act.play ? 1 : 0; time = x; phase = x * gait; rollAngle = x * rollSpeed; pose = target(); motion = default; }
+    public void seek(float x) { t = x; time = x; phase = x * gait; rollAngle = x * rollSpeed; pose = target(); motion = default; }
 
     public void step(float dt)
     {
@@ -104,8 +102,6 @@ sealed class Animator
         // While the button is held, freeze the tap at the moment of contact.
         if (held && (act == Act.leftPaw || act == Act.rightPaw || act == Act.bothPaws) && t > 0.16f) t = 0.16f; else t += dt;
         if (act.Duration() is float d && t > d) t = d;
-        if (act == Act.play) toyTime = t;
-        toyShow += ((act == Act.play ? 1 : 0) - toyShow) * (1 - (float)Math.Exp(-(act == Act.play ? 9 : 16) * dt));
         phase = frac(phase + gait * dt);
         if (act == Act.roll) rollAngle += rollSpeed * dt;
         if (time > blinkAt + 0.16f) blinkAt = time + (float)random(1.8, 4.5);
@@ -115,8 +111,9 @@ sealed class Animator
         {
             case Act.leftPaw: case Act.rightPaw: case Act.bothPaws: rate = 46; break;
             case Act.walk: case Act.run: case Act.drag: case Act.roll: rate = 34; break;
-            case Act.sleep: case Act.sit: case Act.loading: rate = 11; break;
-            case Act.play: rate = 24; break;
+            case Act.sleep: case Act.sit: case Act.loading: case Act.sad: rate = 11; break;
+            case Act.type: rate = 30; break;
+            case Act.jump: rate = 36; break;
         }
         // Whole-body rotations wrap, so unwind them before blending back.
         if (act != Act.roll && abs(pose.rollY) > PI) { pose.rollY = wrapAngle(pose.rollY); motion.rollY = 0; }
@@ -137,7 +134,7 @@ sealed class Animator
                 case Act.sleep: return t > 0.8f ? EyeMode.closed : EyeMode.open;
                 case Act.purr: case Act.meow: return EyeMode.happy;
                 case Act.fall: return EyeMode.dizzy;
-                case Act.play: return toy.Happy(t) ? EyeMode.happy : EyeMode.open;
+                case Act.jump: return t > 0.1f && t < 0.6f ? EyeMode.happy : EyeMode.open;
                 case Act.wake: return t < 0.55f ? EyeMode.closed : EyeMode.open;
                 case Act.stretch: return t > 0.35f && t < 0.95f ? EyeMode.closed : EyeMode.open;
                 default: return EyeMode.open;
@@ -165,11 +162,29 @@ sealed class Animator
         break; case Act.walk: walk(ref p);
         break; case Act.run: run(ref p);
         break; case Act.sit: sit(ref p);
-        break; case Act.play: toy.Pose(ref p, t);
         break; case Act.loading:
             sit(ref p);
             p.headRoll = sin(time * 2.6f) * 0.2f; p.head.y = -sin(time * 2.6f) * 2.5f;
-        break; case Act.sleep:
+        break; case Act.type: {
+            sit(ref p);
+            float w = time * 17;
+            p.chest.x += 3; p.head = new V3(14, 0, 54); p.headPitch = 0.55f; p.earBack = 0.25f;
+            p.fl = new V3(27, 5, 6 + max(0, sin(w)) * 5); p.fr = new V3(27, -5, 6 + max(0, sin(w + 2.6f)) * 5);
+            p.head.z += sin(w * 2) * 0.35f; p.tailSide += sin(time * 3) * 0.1f;
+        } break; case Act.sad: {
+            sit(ref p);
+            float k = smooth(t / 0.6f);
+            p.head = new V3(9 + 4 * k, 0, 63 - 11 * k); p.chest.z -= 3 * k; p.headPitch = 0.24f + 0.62f * k; p.earBack = 0.95f * k; p.eyeOpen = 1 - 0.45f * k;
+            p.tailCurl = 0.02f; p.tailSide = 0.9f; p.headRoll = sin(time * 1.3f) * 0.05f; p.head.y += sin(time * 0.9f) * 0.6f;
+            p.hip.z -= 1.5f * k;
+        } break; case Act.jump: {
+            float u = t / 0.75f; float crouch = u < 0.16f ? smooth(u / 0.16f) : 0;
+            float air = u < 0.16f ? 0 : sin(PI * clamp01((u - 0.16f) / 0.7f));
+            run(ref p);
+            p.lift = air * 34; p.squash = crouch * -0.14f + air * 0.08f;
+            p.fl = new V3(26, 6, 14 + air * 8); p.fr = new V3(26, -6, 14 + air * 8); p.hl = new V3(-24, 6.5f, 6 + air * 8); p.hr = new V3(-24, -6.5f, 6 + air * 8);
+            p.tailUp = 0.3f; p.earBack = 0.6f; p.headPitch = -0.1f;
+        } break; case Act.sleep:
             if (t < 0.45f) { sit(ref p); } else { loaf(ref p); }
         break; case Act.wake:
             if (t < 0.12f) { loaf(ref p); } else if (t < 0.65f) { bow(ref p); }
@@ -230,7 +245,7 @@ sealed class Animator
         // At rest, look towards the person at the screen, and keep the resting tail on the visible side.
         float look = wrapAngle(-PI / 2 - heading);
         switch (act) {
-        case Act.sit: case Act.loading: case Act.sleep: p.headYaw = max(-0.5f, min(0.5f, look)); p.tailSide *= viewSide; p.tailSideCurl *= viewSide;
+        case Act.sit: case Act.loading: case Act.sleep: case Act.sad: case Act.type: p.headYaw = max(-0.5f, min(0.5f, look)); p.tailSide *= viewSide; p.tailSideCurl *= viewSide;
         break; case Act.idle: p.headYaw = max(-0.25f, min(0.25f, look));
         break; default: break;
         }
@@ -240,7 +255,7 @@ sealed class Animator
             p.tailUp -= push * 0.12f; p.tailSide -= bend * 0.8f; p.tailSideCurl -= bend * 0.05f;
             p.headYaw += bend * 0.35f; p.headRoll -= bend * 0.16f; p.head.y += bend * 3; p.hip.y -= bend * 2;
         }
-        if (act == Act.idle || act == Act.sit || act == Act.walk || act == Act.loading || act == Act.play) {
+        if (act == Act.idle || act == Act.sit || act == Act.walk || act == Act.loading || act == Act.sad || act == Act.type) {
             if (time > blinkAt) { p.eyeOpen = 0; }
             if (time > twitchAt) { p.earBack += 0.3f; }
         }
