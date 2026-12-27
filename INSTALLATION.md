@@ -15,7 +15,7 @@ Pour lancer le chat à chaque démarrage : Réglages, **Lancer au démarrage de 
 ### Ce qu'il faut
 
 - Windows 10 ou 11.
-- WebView2, qui est déjà dans Windows 11 et dans la plupart des Windows 10. S'il manque, la fenêtre de réglages se rabat sur une ancienne interface plus simple, et tu peux installer WebView2 depuis le site de Microsoft pour avoir la nouvelle.
+- WebView2, qui est déjà dans Windows 11 et dans la plupart des Windows 10. S'il manque, le chat fonctionne mais la fenêtre de réglages affiche un message : installe alors WebView2 depuis le site de Microsoft.
 
 ### Si Windows bloque le fichier
 

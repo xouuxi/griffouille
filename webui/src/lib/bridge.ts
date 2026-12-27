@@ -80,4 +80,5 @@ export const api = {
   turn: (dx: number) => send('turn', { dx }),
   picture: () => send('picture'),
   login: (on: boolean) => send('login', { on }),
+  yarn: () => send('yarn'),
 }

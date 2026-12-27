@@ -59,6 +59,7 @@ export interface AppState {
   atLogin: boolean
   dark: boolean
   accent: string | null
+  yarn: boolean
   hiddenCount: number
 }
 

@@ -1,15 +1,20 @@
 import { ToggleGroup } from 'radix-ui'
-import { RotateCcw } from 'lucide-react'
+import { RotateCcw, Volleyball } from 'lucide-react'
 import { api } from '../lib/bridge'
 import { TYPING_MODES } from '../lib/data'
 import { useUI } from '../lib/store'
 import { Btn, Divider, Label, Section, SliderField, Toggle } from './ui'
 
 export function ReactPanel() {
-  const set = useUI((s) => s.app!.settings)
+  const app = useUI((s) => s.app!)
+  const set = app.settings
   return (
     <>
       <Section title="Réactions" hint="Choisis comment le chat réagit à ce que tu fais sur l'ordinateur." />
+      <Label>Jouer avec lui</Label>
+      <Btn onClick={api.yarn} disabled={!set.enabled}><Volleyball size={15} /> {app.yarn ? 'Ranger la pelote de laine' : 'Lancer une pelote de laine'}</Btn>
+      <p className="mt-2 text-xs text-soft">Une pelote apparaît sur l'écran : attrape-la avec la souris pour la lancer, ou laisse le chat la pousser.</p>
+      <Divider />
       <Label>Quand j'écris au clavier</Label>
       <ToggleGroup.Root
         type="single"

@@ -1,8 +1,7 @@
-build/
-.DS_Store
-docs/*.mp4
 windows/bin/
 windows/obj/
 windows/out/
+sortie/
+captures/
 webui/node_modules/
 webui/dist/

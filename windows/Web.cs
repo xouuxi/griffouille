@@ -49,9 +49,10 @@ sealed class WebStudio : Window
     }
     bool IsDark => model.set.theme == 1 || (model.set.theme < 0 && !SystemIsLight());
 
-    public WebStudio(Model m)
+    readonly Action toggleYarn; readonly Func<bool> hasYarn;
+    public WebStudio(Model m, Action toggleYarn = null, Func<bool> hasYarn = null)
     {
-        model = m; Title = "Cat Cursor"; Width = 1180; Height = 860; MinWidth = 1060; MinHeight = 720; MaxHeight = SystemParameters.WorkArea.Height; WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        model = m; this.toggleYarn = toggleYarn; this.hasYarn = hasYarn ?? (() => false); Title = "Cat Cursor"; Width = 1180; Height = 860; MinWidth = 1060; MinHeight = 720; MaxHeight = SystemParameters.WorkArea.Height; WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Content = web; Chrome();
         SourceInitialized += (o, e) => Chrome();
         Loaded += async (o, e) => { try { await Init(); } catch (Exception x) { Errors.Add("init: " + x.Message); } };
@@ -91,7 +92,7 @@ sealed class WebStudio : Window
         var items = model.Gallery.Select(s => new Dictionary<string, object> { { "style", s.ToWeb() }, { "builtin", s.IsBuiltin } }).ToList();
         Post("s:" + js.Serialize(new Dictionary<string, object> {
             { "selected", model.Current.id }, { "items", items }, { "settings", SettingsJson() }, { "acts", Acts.Labels }, { "canUndo", history.Count > 0 },
-            { "atLogin", model.AtLogin }, { "dark", IsDark }, { "accent", Accent }, { "hiddenCount", model.set.hidden.Count } }));
+            { "atLogin", model.AtLogin }, { "dark", IsDark }, { "accent", Accent }, { "yarn", hasYarn() }, { "hiddenCount", model.set.hidden.Count } }));
     }
 
     // ---- undo: remembers how the style looked before you started changing it. A quick series of changes (a slider drag) counts as one.
@@ -143,6 +144,7 @@ sealed class WebStudio : Window
             case "bones": bones = Convert.ToBoolean(m["on"]); break;
             case "turn": anim.heading = M.wrapAngle(anim.heading + (float)Convert.ToDouble(m["dx"]) * 0.014f); break;
             case "picture": Picture(); break;
+            case "yarn": toggleYarn?.Invoke(); var later = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) }; later.Tick += (o, e) => { later.Stop(); SendState(); }; later.Start(); break;
             case "login": try { model.AtLogin = Convert.ToBoolean(m["on"]); } catch (Exception e) when (e is UnauthorizedAccessException || e is System.Security.SecurityException) { MessageBox.Show(this, "Windows a refusé : " + e.Message, "Cat Cursor"); } SendState(); break;
             case "req": Answer(m); break;
         }
@@ -177,7 +179,7 @@ sealed class WebStudio : Window
             if (!thumbs.TryGetValue(key, out data))
             {
                 if (thumbs.Count > 400) thumbs.Clear();
-                using (var bmp = head ? Still.Head(s, 96) : Studio.ThumbPicture(s, 144)) using (var ms = new MemoryStream()) { bmp.Save(ms, ImageFormat.Png); data = "data:image/png;base64," + Convert.ToBase64String(ms.ToArray()); }
+                using (var bmp = head ? Still.Head(s, 96) : Still.Thumb(s, 144)) using (var ms = new MemoryStream()) { bmp.Save(ms, ImageFormat.Png); data = "data:image/png;base64," + Convert.ToBase64String(ms.ToArray()); }
                 thumbs[key] = data;
             }
         }

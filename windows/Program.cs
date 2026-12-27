@@ -29,7 +29,6 @@ static class Program
             if (After("--icon") is string icon) { Still.Ico(Style.Builtins[0], icon); return 0; }
             if (After("--logictest") is string log) return SelfTest.Logic(log) ? 0 : 1;
             if (After("--screentest") is string shots) return SelfTest.Screen(shots) ? 0 : 1;
-            if (After("--studiotest") is string win) return SelfTest.StudioTest(win) ? 0 : 1;
             if (After("--webtest") is string web) return SelfTest.WebTest(web) ? 0 : 1;
             return Run(args);
         }
@@ -108,7 +107,7 @@ sealed class Tray : NativeWindow, IDisposable
         l.Clear();
         Add(model.set.enabled ? "Désactiver" : "Activer", () => model.Toggle(!model.set.enabled), false, "Ctrl+Alt+Shift+C"); l.Add(new ToolStripSeparator());
         var styles = new ToolStripMenuItem("Personnage"); ((ToolStripDropDownMenu)styles.DropDown).ImageScalingSize = new Size(28, 28);
-        foreach (var s in model.All) { string id = s.id; styles.DropDownItems.Add(new ToolStripMenuItem(s.name, Studio.ThumbPicture(s, 56), (o, e) => model.Select(id)) { Checked = id == model.Current.id }); }
+        foreach (var s in model.All) { string id = s.id; styles.DropDownItems.Add(new ToolStripMenuItem(s.name, Still.Thumb(s, 56), (o, e) => model.Select(id)) { Checked = id == model.Current.id }); }
         l.Add(styles);
         Add(overlay.HasYarn ? "Ranger la pelote de laine" : "Lancer une pelote de laine", overlay.ToggleYarn, ok: model.set.enabled);
         Add("Bruitages", () => { model.set.sounds = !model.set.sounds; model.SaveSoon(); model.Sound(Act.meow); }, model.set.sounds); l.Add(new ToolStripSeparator());
@@ -116,7 +115,8 @@ sealed class Tray : NativeWindow, IDisposable
     }
     public void OpenStudio()
     {
-        if (studio == null) { studio = WebStudio.Available ? (System.Windows.Window)new WebStudio(model) : new Studio(model); studio.Closed += (o, e) => studio = null; System.Windows.Forms.Integration.ElementHost.EnableModelessKeyboardInterop(studio); }
+        if (studio == null) { if (!WebStudio.Available) { System.Windows.MessageBox.Show("La fenêtre de réglages a besoin de WebView2 (il est déjà dans Windows 11). Installe-le depuis le site de Microsoft, puis rouvre Cat Cursor.\n\nLe chat, lui, fonctionne sans.", "Cat Cursor"); return; }
+            studio = new WebStudio(model, overlay.ToggleYarn, () => overlay.HasYarn); studio.Closed += (o, e) => studio = null; }
         if (studio.WindowState == System.Windows.WindowState.Minimized) studio.WindowState = System.Windows.WindowState.Normal;
         studio.Show(); studio.Activate();
     }

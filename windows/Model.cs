@@ -22,7 +22,7 @@ static class Store
 sealed class Settings
 {
     public string selected = "midnight";
-    public bool enabled = true, hidePointer = true, showDot = true, hideTyping = true, naps = true, sounds = true;
+    public bool enabled = true, hidePointer = true, showDot = true, naps = true, sounds = true;
     public List<string> hidden = new List<string>();     // original characters the user deleted
     public double dotSize = 100;                          // size of the dot that replaces the arrow, in percent
     public int theme = -1;                          // -1 follow Windows, 0 light, 1 dark

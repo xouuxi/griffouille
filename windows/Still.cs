@@ -81,6 +81,9 @@ static class Still
         }
     }
 
+    /// A small picture of a character, for the shelf and the tray menu.
+    public static Bitmap Thumb(Style s, int px) => Image(s, heading: -2.2f, scale: px / (s.animal == Animal.picture ? 136f : 142f) + 0.0001f, crop: s.animal == Animal.picture ? new RectangleF(52, 40, 136, 136) : new RectangleF(52, 38, 142, 142));
+
     /// The same contact sheet as the Mac app's --sheet, so the two can be compared side by side.
     public static void Sheet(string path)
     {
