@@ -4,7 +4,7 @@ Un petit animal qui remplace la flèche de la souris sous Windows : créateur de
 
 **[Télécharger Griffouille pour Windows (zip)](https://github.com/xouuxi/griffouille/releases/latest/download/Griffouille-Windows.zip)** : extraire le zip, puis lancer `Griffouille.exe`.
 
-Curieux ? Commencer par [Découvrir Griffouille](DECOUVRIR.md). Pour l'installer : [INSTALLATION.md](INSTALLATION.md).
+Pour l'installer : [INSTALLATION.md](INSTALLATION.md).
 
 Gratuit, sans compte et sans connexion Internet.
 
