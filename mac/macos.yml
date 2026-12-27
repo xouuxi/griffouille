@@ -1,0 +1,18 @@
+name: macOS
+on:
+  push:
+    branches: [mac]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build Griffouille.app
+        run: ./mac/build.sh --no-install
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Griffouille-Mac
+          path: mac/build/Griffouille-Mac.zip
