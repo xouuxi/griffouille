@@ -1,13 +1,13 @@
-# Installer Cat Cursor Plus
+# Installer Griffouille
 
 Deux façons : le fichier zip (le plus simple) ou la compilation à partir du code (le plus sûr à vérifier).
 
 ## Avec le fichier zip
 
-1. Va sur la page [Releases](../../releases) et télécharge `Cat-Cursor-Plus-Windows.zip`.
-2. Clic droit sur le zip, **Extraire tout…**, et choisis un dossier que tu gardes, par exemple `Documents\Cat Cursor Plus`. Ne lance pas le programme depuis l'intérieur du zip.
-3. Garde tous les fichiers ensemble dans ce dossier : `Cat Cursor.exe`, le dossier `ui`, le dossier `runtimes` et les fichiers `.dll`.
-4. Double-clique sur `Cat Cursor.exe`. Le chat apparaît à côté de ta souris et une icône s'ajoute près de l'horloge.
+1. Va sur la page [Releases](../../releases) et télécharge `Griffouille-Windows.zip`.
+2. Clic droit sur le zip, **Extraire tout…**, et choisis un dossier que tu gardes, par exemple `Documents\Griffouille`. Ne lance pas le programme depuis l'intérieur du zip.
+3. Garde tous les fichiers ensemble dans ce dossier : `Griffouille.exe`, le dossier `ui`, le dossier `runtimes` et les fichiers `.dll`.
+4. Double-clique sur `Griffouille.exe`. Le chat apparaît à côté de ta souris et une icône s'ajoute près de l'horloge.
 5. Clique sur l'icône, puis **Personnaliser…** pour ouvrir la fenêtre de réglages.
 
 Pour lancer le chat à chaque démarrage : Réglages, **Lancer au démarrage de Windows**.
@@ -27,7 +27,7 @@ L'application n'est pas signée numériquement (la signature est payante), donc 
 Tu peux aussi vérifier que le zip n'a pas été modifié : l'empreinte SHA-256 est indiquée sur la page de la release.
 
 ```powershell
-Get-FileHash .\Cat-Cursor-Plus-Windows.zip -Algorithm SHA256
+Get-FileHash .\Griffouille-Windows.zip -Algorithm SHA256
 ```
 
 ## Compiler soi-même
@@ -35,19 +35,19 @@ Get-FileHash .\Cat-Cursor-Plus-Windows.zip -Algorithm SHA256
 ```powershell
 winget install Microsoft.DotNet.SDK.8
 winget install OpenJS.NodeJS.LTS
-git clone https://github.com/xouuxi/cat-cursor-plus
-cd cat-cursor-plus\webui
+git clone https://github.com/xouuxi/griffouille
+cd griffouille\webui
 npm install
 npm run build
 cd ..\windows
 dotnet build -c Release -o ..\sortie
-..\sortie\"Cat Cursor.exe"
+..\sortie\"Griffouille.exe"
 ```
 
 ## Désinstaller
 
-1. Clique sur l'icône près de l'horloge, puis **Quitter Cat Cursor**.
+1. Clique sur l'icône près de l'horloge, puis **Quitter Griffouille**.
 2. Si tu avais activé le lancement au démarrage, désactive-le d'abord dans Réglages.
-3. Supprime le dossier du programme, et si tu veux aussi tes personnages et réglages : `%APPDATA%\Cat Cursor`.
+3. Supprime le dossier du programme, et si tu veux aussi tes personnages et réglages : `%APPDATA%\Griffouille`.
 
 Si la flèche de la souris reste un point après une fermeture brutale du programme, redémarre ta session Windows : les curseurs d'origine reviennent.

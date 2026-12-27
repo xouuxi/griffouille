@@ -74,7 +74,7 @@ export default function App() {
     root.setProperty('--gold', '#' + accent)
     root.setProperty('--gold-ink', (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#1d1d1f' : '#ffffff')
   }, [accent])
-  if (!app) return <div className="grid h-full place-items-center text-soft">{inHost ? 'Chargement…' : 'Cette page doit être ouverte depuis Cat Cursor.'}</div>
+  if (!app) return <div className="grid h-full place-items-center text-soft">{inHost ? 'Chargement…' : 'Cette page doit être ouverte depuis Griffouille.'}</div>
   return (
     <QueryClientProvider client={queries}>
       <MotionConfig reducedMotion="user">

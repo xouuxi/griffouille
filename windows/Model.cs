@@ -9,7 +9,15 @@ using Microsoft.Win32;
 static class Store
 {
     /// Tests set CATCURSOR_DIR and get their own settings, so they never touch the real ones.
-    public static readonly string Folder = Environment.GetEnvironmentVariable("CATCURSOR_DIR") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cat Cursor");
+    public static readonly string Folder = Pick();
+    static string Pick()
+    {
+        if (Environment.GetEnvironmentVariable("CATCURSOR_DIR") is string test) return test;
+        string data = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), now = Path.Combine(data, "Griffouille"), before = Path.Combine(data, "Cat Cursor");
+        try { if (!Directory.Exists(now) && Directory.Exists(before)) Directory.Move(before, now); }      // the app used to be called Cat Cursor: keep the characters and settings
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+        return now;
+    }
     static Store() { Directory.CreateDirectory(Folder); }
     public static void Write(string name, object o)
     {
@@ -94,7 +102,7 @@ sealed class Model
     const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public bool AtLogin
     {
-        get { using (var k = Registry.CurrentUser.OpenSubKey(Run)) return k?.GetValue("Cat Cursor") is string s && s.IndexOf(Program.Exe, StringComparison.OrdinalIgnoreCase) >= 0; }
-        set { using (var k = Registry.CurrentUser.CreateSubKey(Run)) if (value) k.SetValue("Cat Cursor", "\"" + Program.Exe + "\" --background"); else k.DeleteValue("Cat Cursor", false); }
+        get { using (var k = Registry.CurrentUser.OpenSubKey(Run)) return k?.GetValue("Griffouille") is string s && s.IndexOf(Program.Exe, StringComparison.OrdinalIgnoreCase) >= 0; }
+        set { using (var k = Registry.CurrentUser.CreateSubKey(Run)) if (value) k.SetValue("Griffouille", "\"" + Program.Exe + "\" --background"); else k.DeleteValue("Griffouille", false); }
     }
 }

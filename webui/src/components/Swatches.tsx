@@ -9,7 +9,7 @@ import { cx, Label } from './ui'
 const norm = (h: string) => h.replace('#', '').toUpperCase()
 const valid = (h: string) => /^[0-9a-fA-F]{6}$/.test(h)
 
-const RECENT_KEY = 'catcursor.recent'
+const RECENT_KEY = 'griffouille.recent'
 const loadRecent = (): string[] => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') } catch { return [] } }
 const saveRecent = (c: string) => {
   try { localStorage.setItem(RECENT_KEY, JSON.stringify([c, ...loadRecent().filter((x) => x !== c)].slice(0, 10))) } catch { /* private mode */ }

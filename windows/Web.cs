@@ -52,7 +52,7 @@ sealed class WebStudio : Window
     readonly Action toggleYarn; readonly Func<bool> hasYarn;
     public WebStudio(Model m, Action toggleYarn = null, Func<bool> hasYarn = null)
     {
-        model = m; this.toggleYarn = toggleYarn; this.hasYarn = hasYarn ?? (() => false); Title = "Cat Cursor"; Width = 1180; Height = 860; MinWidth = 1060; MinHeight = 720; MaxHeight = SystemParameters.WorkArea.Height; WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        model = m; this.toggleYarn = toggleYarn; this.hasYarn = hasYarn ?? (() => false); Title = "Griffouille"; Width = 1180; Height = 860; MinWidth = 1060; MinHeight = 720; MaxHeight = SystemParameters.WorkArea.Height; WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Content = web; Chrome();
         SourceInitialized += (o, e) => Chrome();
         Loaded += async (o, e) => { try { await Init(); } catch (Exception x) { Errors.Add("init: " + x.Message); } };
@@ -76,9 +76,9 @@ sealed class WebStudio : Window
         var c = web.CoreWebView2; var st = c.Settings;
         st.AreDefaultContextMenusEnabled = false; st.IsStatusBarEnabled = false; st.IsZoomControlEnabled = false; st.IsPinchZoomEnabled = false; st.IsSwipeNavigationEnabled = false; st.AreBrowserAcceleratorKeysEnabled = false;
         st.AreDevToolsEnabled = Environment.GetEnvironmentVariable("CATCURSOR_DEBUG") != null;
-        c.SetVirtualHostNameToFolderMapping("catcursor.local", UiFolder, CoreWebView2HostResourceAccessKind.Allow);
+        c.SetVirtualHostNameToFolderMapping("griffouille.local", UiFolder, CoreWebView2HostResourceAccessKind.Allow);
         c.WebMessageReceived += (s, e) => { try { OnMessage(e.TryGetWebMessageAsString()); } catch (Exception x) { Errors.Add("message: " + x); } };
-        c.Navigate("https://catcursor.local/index.html");
+        c.Navigate("https://griffouille.local/index.html");
     }
 
     void Post(string s) { try { web.CoreWebView2?.PostWebMessageAsString(s); } catch (Exception) { } }
@@ -145,7 +145,7 @@ sealed class WebStudio : Window
             case "turn": anim.heading = M.wrapAngle(anim.heading + (float)Convert.ToDouble(m["dx"]) * 0.014f); break;
             case "picture": Picture(); break;
             case "yarn": toggleYarn?.Invoke(); var later = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) }; later.Tick += (o, e) => { later.Stop(); SendState(); }; later.Start(); break;
-            case "login": try { model.AtLogin = Convert.ToBoolean(m["on"]); } catch (Exception e) when (e is UnauthorizedAccessException || e is System.Security.SecurityException) { MessageBox.Show(this, "Windows a refusé : " + e.Message, "Cat Cursor"); } SendState(); break;
+            case "login": try { model.AtLogin = Convert.ToBoolean(m["on"]); } catch (Exception e) when (e is UnauthorizedAccessException || e is System.Security.SecurityException) { MessageBox.Show(this, "Windows a refusé : " + e.Message, "Griffouille"); } SendState(); break;
             case "req": Answer(m); break;
         }
     }
@@ -164,7 +164,7 @@ sealed class WebStudio : Window
         var d = new Microsoft.Win32.OpenFileDialog { Title = "Choisis une image. Un PNG à fond transparent est idéal.", Filter = "Images|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.tif;*.tiff" };
         if (d.ShowDialog(this) != true) return;
         try { using (System.Drawing.Image.FromFile(d.FileName)) { } model.UsePicture(d.FileName); }
-        catch (Exception e) when (e is OutOfMemoryException || e is IOException || e is UnauthorizedAccessException) { MessageBox.Show(this, "Impossible d'ouvrir cette image. Essaie un PNG ou un JPEG.", "Cat Cursor"); }
+        catch (Exception e) when (e is OutOfMemoryException || e is IOException || e is UnauthorizedAccessException) { MessageBox.Show(this, "Impossible d'ouvrir cette image. Essaie un PNG ou un JPEG.", "Griffouille"); }
     }
 
     void Play(Act a) { act = a; anim.play(a, true); sentAct = (int)a; Post("a:" + sentAct); }

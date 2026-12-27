@@ -12,7 +12,7 @@ using System.Windows.Threading;
 static class Program
 {
     public static readonly string Exe = Process.GetCurrentProcess().MainModule.FileName;
-    const string Id = @"Local\CatCursor.App";
+    const string Id = @"Local\Griffouille.App";
     static Tray tray;
 
     [DllImport("kernel32.dll")] static extern bool AttachConsole(int pid);
@@ -75,7 +75,7 @@ static class Program
     {
         try { File.AppendAllText(Path.Combine(Store.Folder, "errors.txt"), DateTime.Now + " " + e + "\n\n"); } catch (IOException) { }
         if (Interlocked.Exchange(ref told, 1) == 0 && Environment.GetEnvironmentVariable("CATCURSOR_DIR") == null)
-            MessageBox.Show("Cat Cursor had to stop: " + e.Message + "\n\nThe details are in " + Path.Combine(Store.Folder, "errors.txt"), "Cat Cursor", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("Griffouille had to stop: " + e.Message + "\n\nThe details are in " + Path.Combine(Store.Folder, "errors.txt"), "Griffouille", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 }
 
@@ -88,7 +88,7 @@ sealed class Tray : NativeWindow, IDisposable
     {
         model = m; overlay = o; app = a; CreateHandle(new CreateParams());
         Native.RegisterHotKey(Handle, 1, 0x4000 | 1 | 2 | 4, 'C');       // Ctrl + Alt + Shift + C
-        icon = new NotifyIcon { Text = "Cat Cursor", ContextMenuStrip = new ContextMenuStrip { ImageScalingSize = new Size(28, 28) } };
+        icon = new NotifyIcon { Text = "Griffouille", ContextMenuStrip = new ContextMenuStrip { ImageScalingSize = new Size(28, 28) } };
         icon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) OpenStudio(); };
         icon.ContextMenuStrip.Opening += (s, e) => { Fill(icon.ContextMenuStrip.Items); e.Cancel = false; };
         Fill(icon.ContextMenuStrip.Items); Draw(); icon.Visible = true; model.Changed += Draw;
@@ -111,11 +111,11 @@ sealed class Tray : NativeWindow, IDisposable
         l.Add(styles);
         Add(overlay.HasYarn ? "Ranger la pelote de laine" : "Lancer une pelote de laine", overlay.ToggleYarn, ok: model.set.enabled);
         Add("Bruitages", () => { model.set.sounds = !model.set.sounds; model.SaveSoon(); model.Sound(Act.meow); }, model.set.sounds); l.Add(new ToolStripSeparator());
-        Add("Personnaliser…", OpenStudio); Add("Quitter Cat Cursor", app.Shutdown);
+        Add("Personnaliser…", OpenStudio); Add("Quitter Griffouille", app.Shutdown);
     }
     public void OpenStudio()
     {
-        if (studio == null) { if (!WebStudio.Available) { System.Windows.MessageBox.Show("La fenêtre de réglages a besoin de WebView2 (il est déjà dans Windows 11). Installe-le depuis le site de Microsoft, puis rouvre Cat Cursor.\n\nLe chat, lui, fonctionne sans.", "Cat Cursor"); return; }
+        if (studio == null) { if (!WebStudio.Available) { System.Windows.MessageBox.Show("La fenêtre de réglages a besoin de WebView2 (il est déjà dans Windows 11). Installe-le depuis le site de Microsoft, puis rouvre Griffouille.\n\nLe chat, lui, fonctionne sans.", "Griffouille"); return; }
             studio = new WebStudio(model, overlay.ToggleYarn, () => overlay.HasYarn); studio.Closed += (o, e) => studio = null; }
         if (studio.WindowState == System.Windows.WindowState.Minimized) studio.WindowState = System.Windows.WindowState.Normal;
         studio.Show(); studio.Activate();

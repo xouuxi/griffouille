@@ -1,4 +1,4 @@
-# Découvrir Cat Cursor Plus
+# Découvrir Griffouille
 
 Un petit chat (ou un renard, un lapin, un ours, un chien, ou n'importe quelle image) qui suit ta souris et qui réagit à ce que tu fais.
 

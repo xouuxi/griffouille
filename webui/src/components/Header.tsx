@@ -45,7 +45,7 @@ export default function Header() {
     <header className="flex items-center gap-4 px-6 pb-2 pt-3">
       <div className="flex items-center gap-3">
         <div className="grid h-10 w-10 place-items-center overflow-hidden rounded-2xl bg-panel shadow-card">{head && <img src={head} alt="" className="h-9 w-9 object-contain" />}</div>
-        <span className="text-xl font-extrabold tracking-tight">Cat Cursor</span>
+        <span className="text-xl font-extrabold tracking-tight">Griffouille</span>
       </div>
       <nav className="mx-auto flex gap-1 rounded-full bg-card p-1" aria-label="Sections">
         {TABS.map((t) => (
@@ -59,7 +59,7 @@ export default function Header() {
         <ThemeToggle dark={app.dark} />
         <label className="flex items-center gap-2.5 text-[13px] font-semibold">
           <span className="w-[68px] text-right text-soft">{app.settings.enabled ? 'Activé' : 'Désactivé'}</span>
-          <Switch checked={app.settings.enabled} onChange={(v) => api.setting('enabled', v)} label="Activer Cat Cursor" />
+          <Switch checked={app.settings.enabled} onChange={(v) => api.setting('enabled', v)} label="Activer Griffouille" />
         </label>
       </div>
     </header>

@@ -1,10 +1,10 @@
-# Cat Cursor Plus
+# Griffouille
 
 Un petit animal qui remplace la flèche de la souris sous Windows : créateur de personnage, mode clair et sombre, et des réactions à ce que tu fais sur l'ordinateur.
 
-**À télécharger : https://github.com/xouuxi/cat-cursor-plus/releases/latest**
+**À télécharger : https://github.com/xouuxi/griffouille/releases/latest**
 
-Curieux ? Commencer par [Découvrir Cat Cursor Plus](DECOUVRIR.md). Pour l'installer : [INSTALLATION.md](INSTALLATION.md).
+Curieux ? Commencer par [Découvrir Griffouille](DECOUVRIR.md). Pour l'installer : [INSTALLATION.md](INSTALLATION.md).
 
 Gratuit, sans compte et sans connexion Internet.
 
@@ -32,7 +32,7 @@ La fenêtre prend la couleur d'accentuation de Windows et suit son mode clair ou
 - Aucune connexion réseau.
 - Le programme demande à Windows si une touche est enfoncée, jamais laquelle, et ne garde rien de ce qui est tapé.
 - Le titre de la fenêtre active est lu pour repérer un chargement ou une erreur, puis oublié.
-- Les personnages et les réglages sont dans `%APPDATA%\Cat Cursor`.
+- Les personnages et les réglages sont dans `%APPDATA%\Griffouille`.
 
 ## Sous le capot
 
@@ -105,14 +105,14 @@ cd ..\windows
 dotnet build -c Release -o ..\sortie
 ```
 
-Le dossier `sortie` contient `Cat Cursor.exe` et le dossier `ui` : ils doivent rester ensemble.
+Le dossier `sortie` contient `Griffouille.exe` et le dossier `ui` : ils doivent rester ensemble.
 
 Tests intégrés (ils ouvrent des fenêtres et prennent des captures) :
 
 ```powershell
-& "..\sortie\Cat Cursor.exe" --logictest             # les comportements du chat
-& "..\sortie\Cat Cursor.exe" --webtest ..\captures   # la fenêtre de réglages, comme à la main
-& "..\sortie\Cat Cursor.exe" --screentest ..\captures  # le chat à l'écran, avec une souris simulée
+& "..\sortie\Griffouille.exe" --logictest             # les comportements du chat
+& "..\sortie\Griffouille.exe" --webtest ..\captures   # la fenêtre de réglages, comme à la main
+& "..\sortie\Griffouille.exe" --screentest ..\captures  # le chat à l'écran, avec une souris simulée
 ```
 
 ## Personnalisation
