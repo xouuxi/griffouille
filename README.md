@@ -96,6 +96,7 @@ Tests intégrés (ils ouvrent des fenêtres et prennent des captures) :
 
 ## Limites
 
+- Cette version part du projet d'origine tel qu'il était au commit `6c4a85c`. Ce qu'il a ajouté ensuite côté Windows (langues, jouets) n'est pas repris ici.
 - Windows seulement pour cette version (la version Mac est celle du projet d'origine).
 - L'application n'est pas signée : Windows ou Defender peuvent la signaler. Voir [INSTALLATION.md](INSTALLATION.md).
 - Détecter une page en chargement ou une erreur se fait par le titre de la fenêtre : ça marche avec les navigateurs qui l'affichent (« 404 », « Not Found », « Page introuvable »…), pas avec une page d'erreur dont le titre est normal.
